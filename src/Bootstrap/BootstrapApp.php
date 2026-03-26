@@ -2,30 +2,30 @@
 declare(strict_types=1);
 namespace Basic\Bootstrap;
 
-use Basic\Adapter\PhpDIAdapter;
-use Basic\Controller\Contact;
-use Basic\Controller\Frontpage;
-use Basic\Controller\NewContact;
-use Basic\Dispatcher\RouteDispatcher;
-use Basic\Facade\View;
-use Basic\Handler\BasicMiddlewareHandler;
-use Basic\Interface\BasicProviderInterface;
-use Basic\Interface\ContainerBuilderInterface;
-use Basic\Interface\TemplateEngine;
-use Basic\Middleware\RouteMiddleware;
-use Basic\Provider\HandlerProvider;
-use Basic\Provider\TemplateEngineProvider;
-use Basic\RequestDTO\FrontpageRequestDTO;
-use Basic\RequestDTO\RequestDTOFactory;
-use Basic\RequestDTOValidation\RequestDTONullableRule;
-use Basic\RequestDTOValidation\RequestDTORequiredRule;
-use Basic\RequestDTOValidation\RequestDTOTypeRule;
-use Basic\RequestDTOValidation\RequestDTOValidator;
-use Basic\Responder\HtmlResponder;
-use Basic\Responder\JsonResponder;
-use Basic\Responder\ResponderFactory;
-use Basic\Route\Router;
-use Basic\TemplateEngine\LatteEngine;
+use Basic\Contracts\Container\ContainerBuilderInterface;
+use Basic\Contracts\Provider\BasicProviderInterface;
+use Basic\Contracts\Template\TemplateEngine;
+use Basic\Http\Controller\Contact;
+use Basic\Http\Controller\Frontpage;
+use Basic\Http\Controller\NewContact;
+use Basic\Http\Middleware\BasicMiddlewareHandler;
+use Basic\Http\Middleware\RouteMiddleware;
+use Basic\Http\Request\DTO\FrontpageRequestDTO;
+use Basic\Http\Request\RequestDTOFactory;
+use Basic\Http\Request\Validation\RequestDTONullableRule;
+use Basic\Http\Request\Validation\RequestDTORequiredRule;
+use Basic\Http\Request\Validation\RequestDTOTypeRule;
+use Basic\Http\Request\Validation\RequestDTOValidator;
+use Basic\Http\Response\Responder\HtmlResponder;
+use Basic\Http\Response\Responder\JsonResponder;
+use Basic\Http\Response\Responder\ResponderFactory;
+use Basic\Http\Routing\RouteDispatcher;
+use Basic\Http\Routing\Router;
+use Basic\Infrastructure\Container\PhpDIAdapter;
+use Basic\Infrastructure\Provider\HandlerProvider;
+use Basic\Infrastructure\Provider\TemplateEngineProvider;
+use Basic\Infrastructure\Template\LatteEngine;
+use Basic\Support\Facade\View;
 use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
@@ -100,8 +100,12 @@ class BootstrapApp
 
             // Template Engine (Default implementation, can be overridden by provider)
             TemplateEngine::class => function () {
-                return new LatteEngine(dirname(__FILE__, 2) . '/TemplateEngine');
-            }
+                return new LatteEngine(
+                    projectRoot: dirname(__DIR__, 2),
+                    cacheDir: '/storage/cache/templates/',
+                    templateDir: '/resources/templates/'
+                );
+            },
         ]);
     }
 

@@ -63,9 +63,9 @@ Note: this framework currently wires `GET` and `POST` handlers by default.
 
 | Method | Path | Controller | Purpose |
 |---|---|---|---|
-| `GET` | `/` | `Basic\Controller\Frontpage` | Front page |
-| `GET` | `/contact` | `Basic\Controller\Contact` | Contact page |
-| `POST` | `/contact` | `Basic\Controller\NewContact` | Create contact payload |
+| `GET` | `/` | `Basic\Http\Controller\Frontpage` | Front page |
+| `GET` | `/contact` | `Basic\Http\Controller\Contact` | Contact page |
+| `POST` | `/contact` | `Basic\Http\Controller\NewContact` | Create contact payload |
 
 ## Feature Walkthroughs (GET / POST)
 
@@ -73,15 +73,15 @@ Note: this framework currently wires `GET` and `POST` handlers by default.
 
 Goal: add `GET /hello` that renders HTML and can also return JSON.
 
-1) Create `src/Controller/Hello.php`:
+1) Create `src/Http/Controller/Hello.php`:
 
 ```php
 <?php
 declare(strict_types=1);
 
-namespace Basic\Controller;
+namespace Basic\Http\Controller;
 
-use Basic\Interface\BasicControllerInterface;
+use Basic\Contracts\Http\BasicControllerInterface;
 
 final class Hello implements BasicControllerInterface
 {
@@ -104,14 +104,14 @@ final class Hello implements BasicControllerInterface
 2) Register route in `src/Bootstrap/BootstrapApp.php` (inside `bootRoutes()`), plus import:
 
 ```php
-use Basic\Controller\Hello;
+use Basic\Http\Controller\Hello;
 
 $router->get('/hello', fn() => $this->container->make(Hello::class));
 ```
 
 If you switch to stricter container rules, register controller definitions in bootstrap/provider wiring as well.
 
-3) Create `src/TemplateEngine/Templates/hello.latte`:
+3) Create `resources/templates/hello.latte`:
 
 ```latte
 {layout 'layout.latte'}
@@ -132,15 +132,15 @@ curl -i -H "Accept: application/json" "http://127.0.0.1:8000/hello"
 
 Goal: add `POST /signup` using DTO mapping and validation.
 
-1) Create `src/RequestDTO/SignupRequestDTO.php`:
+1) Create `src/Http/Request/DTO/SignupRequestDTO.php`:
 
 ```php
 <?php
 declare(strict_types=1);
 
-namespace Basic\RequestDTO;
+namespace Basic\Http\Request\DTO;
 
-use Basic\Interface\RequestDTOInterface;
+use Basic\Contracts\Request\RequestDTOInterface;
 
 final class SignupRequestDTO implements RequestDTOInterface
 {
@@ -165,16 +165,16 @@ final class SignupRequestDTO implements RequestDTOInterface
 }
 ```
 
-2) Create `src/Controller/Signup.php`:
+2) Create `src/Http/Controller/Signup.php`:
 
 ```php
 <?php
 declare(strict_types=1);
 
-namespace Basic\Controller;
+namespace Basic\Http\Controller;
 
-use Basic\Interface\BasicControllerInterface;
-use Basic\RequestDTO\SignupRequestDTO;
+use Basic\Contracts\Http\BasicControllerInterface;
+use Basic\Http\Request\DTO\SignupRequestDTO;
 
 final class Signup implements BasicControllerInterface
 {
@@ -196,7 +196,7 @@ final class Signup implements BasicControllerInterface
 3) Register route in `src/Bootstrap/BootstrapApp.php` (inside `bootRoutes()`), plus import:
 
 ```php
-use Basic\Controller\Signup;
+use Basic\Http\Controller\Signup;
 
 $router->post('/signup', fn() => $this->container->make(Signup::class));
 ```
@@ -221,15 +221,15 @@ Common failure cases: missing `Content-Type: application/json`, invalid JSON pay
 vendor/bin/phpunit
 vendor/bin/phpunit --testsuite Unit
 vendor/bin/phpunit --testsuite Integration
-vendor/bin/phpunit tests/Integration/test.php
-vendor/bin/phpunit --filter testReep tests/Integration/test.php
+vendor/bin/phpunit tests/Integration/ReepTest.php
+vendor/bin/phpunit --filter testReep tests/Integration/ReepTest.php
 vendor/bin/phpunit --filter 'Integration\\ReepTest::testReep'
 ```
 
 ## Useful Dev Commands
 
 ```bash
-php -l src/Route/Router.php
+php -l src/Http/Routing/Router.php
 find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
@@ -238,18 +238,15 @@ find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
 ```text
 index.php
 src/
-  Adapter/              # Container adapter (PHP-DI)
+  Contracts/            # Shared interfaces/contracts
   Bootstrap/            # App wiring, routes, middleware setup
-  Controller/           # Controllers returning payload arrays
-  Dispatcher/           # Request dispatch orchestration
-  Handler/              # Method-specific request handlers
-  Middleware/           # PSR-15 middleware
-  Provider/             # Service/provider registration
-  RequestDTO/           # Input DTOs
-  RequestDTOValidation/ # DTO validation rules
-  Responder/            # HTML/JSON responders + selection
-  Route/                # Router and route model
-  TemplateEngine/       # Latte engine + templates
+  Http/                 # HTTP layer (controllers, routing, handlers, request/response)
+  Infrastructure/       # DI/container, providers, template engine
+  Support/              # Facades and support utilities
+resources/
+  templates/            # Latte templates
+storage/
+  cache/templates/      # Generated template cache
 tests/
   Integration/
   Unit/

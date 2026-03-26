@@ -13,8 +13,8 @@ Guidance for coding agents working in `basic-framework`.
 - Language: PHP `>=8.3`.
 - Tests: PHPUnit `^12.1`.
 - HTTP stack: PSR-7 / PSR-15 (`nyholm/psr7`, `laminas-httphandlerrunner`).
-- DI: PHP-DI via `src/Adapter/PhpDIAdapter.php`.
-- Templates: Latte (`src/TemplateEngine`).
+- DI: PHP-DI via `src/Infrastructure/Container/PhpDIAdapter.php`.
+- Templates: Latte (`resources/templates`).
 
 ## Rule Files Check (Cursor/Copilot)
 
@@ -38,16 +38,16 @@ Guidance for coding agents working in `basic-framework`.
 - Run all tests: `vendor/bin/phpunit`
 - Run Unit suite: `vendor/bin/phpunit --testsuite Unit`
 - Run Integration suite: `vendor/bin/phpunit --testsuite Integration`
-- Run one file: `vendor/bin/phpunit tests/Integration/test.php`
+- Run one file: `vendor/bin/phpunit tests/Integration/ReepTest.php`
 - Run one method (preferred single-test flow):
-  - `vendor/bin/phpunit --filter testReep tests/Integration/test.php`
+  - `vendor/bin/phpunit --filter testReep tests/Integration/ReepTest.php`
   - `vendor/bin/phpunit --filter 'Integration\\ReepTest::testReep'`
 
 ## Lint / Static Analysis
 
 - No dedicated linter/static analyzer is configured.
 - Keep tooling additions non-invasive unless requested.
-- Syntax check one file: `php -l src/Route/Router.php`
+- Syntax check one file: `php -l src/Http/Routing/Router.php`
 - Optional syntax sweep: `find src tests -name '*.php' -print0 | xargs -0 -n1 php -l`
 
 ## Build / CI Flow
@@ -151,8 +151,8 @@ Guidance for coding agents working in `basic-framework`.
 
 ## Templates and Generated Files
 
-- Keep Latte templates in `src/TemplateEngine/Templates`.
-- Do not commit generated template cache artifacts from `src/TemplateEngine/TemplateCache`.
+- Keep Latte templates in `resources/templates`.
+- Do not commit generated template cache artifacts from `storage/cache/templates`.
 - Keep `getTemplate()` values aligned with real template filenames.
 
 ## Change Management for Agents

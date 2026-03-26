@@ -3,4 +3,5 @@ error_log.log
 vendor
 .phpunit.cache
 composer.lock
-src/TemplateEngine/TemplateCache
+storage/cache/templates/*
+!storage/cache/templates/.gitkeep
