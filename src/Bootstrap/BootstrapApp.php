@@ -50,9 +50,7 @@ class BootstrapApp
         /** @var BasicMiddlewareHandler $requestHandler */
         $requestHandler = $this->container->get(BasicMiddlewareHandler::class);
 
-        $emitter = new SapiEmitter();
-
-        return $emitter->emit($requestHandler->handle($server_request));
+        return (new SapiEmitter())->emit($requestHandler->handle($server_request));
     }
 
     private function bootstrap(): void
