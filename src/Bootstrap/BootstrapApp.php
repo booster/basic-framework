@@ -49,7 +49,7 @@ class BootstrapApp
 
         /** @var BasicMiddlewareHandler $requestHandler */
         $requestHandler = $this->container->get(BasicMiddlewareHandler::class);
-
+        $test = 'hej med dig';
         return (new SapiEmitter())->emit($requestHandler->handle($server_request));
     }
 
