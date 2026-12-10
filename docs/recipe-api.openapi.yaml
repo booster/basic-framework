@@ -1,0 +1,191 @@
+openapi: 3.1.0
+info:
+  title: Recipe extraction API
+  version: 1.1.0
+  description: |
+    Automatic Apple App Attest authentication; no account or user-entered credential.
+    No automatic retries or idempotency guarantee: every admitted attempt consumes allowance, including failed attempts.
+    Old bearer tokens are not accepted. Auth and extraction quotas are enforced separately.
+servers:
+  - url: https://onkel-minecraft.dk
+paths:
+  /api/v1/app-attest/challenges:
+    post:
+      operationId: createAppAttestChallenge
+      description: |
+        Issues a random 32-byte, one-use challenge valid for 300 seconds, bound to keyId and purpose.
+        No assertion required here; per-IP and global issuance limits apply. Unknown assertion keys return
+        401 key_not_registered so the app can automatically enroll again. HTTPS required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keyId, purpose]
+              properties:
+                keyId: {type: string, description: Canonical standard Base64 of the 32-byte App Attest key ID}
+                purpose: {type: string, enum: [attest, assert]}
+      responses:
+        '200':
+          description: One-use challenge
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challengeId, challenge, expiresIn]
+                properties:
+                  challengeId: {type: string, pattern: '^[a-f0-9]{32}$'}
+                  challenge: {type: string, description: Standard Base64 of 32 random bytes}
+                  expiresIn: {type: integer, const: 300}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/app-attest/registrations:
+    post:
+      operationId: registerAppAttestKey
+      description: |
+        Verify Apple's attestation certificate chain/nonce, key ID, App ID, zero counter, environment and category.
+        The app passes SHA256(decoded challenge bytes) to Apple's attestKey.
+        Auth JSON is limited to 64 KiB; decoded attestation is limited to 32 KiB.
+        An identical registration retry returns registered:true without resetting counters.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keyId, challengeId, attestation]
+              properties:
+                keyId: {type: string}
+                challengeId: {type: string}
+                attestation: {type: string, description: Standard Base64 of Apple's unmodified attestation CBOR}
+      responses:
+        '200':
+          description: Verified installation enrolled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registered: {type: boolean, const: true}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/health:
+    get:
+      operationId: recipeApiHealth
+      description: Process/routing liveness only; does not test OpenAI, credentials or remaining allowance.
+      responses:
+        '200':
+          description: Framework is reachable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, const: ok}
+                  service: {type: string, const: recipe-extraction}
+                  schemaVersion: {type: integer, const: 1}
+  /api/v1/recipe-extractions:
+    post:
+      operationId: extractRecipe
+      security:
+        - appAttestKey: []
+          appAttestChallenge: []
+          appAttestAssertion: []
+      description: |
+        Upload images[] in page order, all belonging to one recipe. Only this form field is accepted.
+        1–5 upright JPEG/PNG/WebP images, at most 6 MiB and 12 megapixels per image; 16 MiB combined.
+        Multipart request limit 17 MiB. Server re-encodes to JPEG, strips metadata and scales the longest edge to 2048 pixels.
+        Model, prompt, output limits, tools and schema are server-controlled.
+        Missing ingredients/steps are allowed; extracted categories and identifiers are not returned.
+        The response has the same field names as the iOS ExtractedPhotoRecipe contract.
+        Every POST requires a fresh assertion. Construct clientData as UTF-8 fields separated by LF, no trailing LF:
+        recipe-extraction-v1, challengeId, challenge (Base64 exactly as issued), keyId (Base64), POST,
+        /api/v1/recipe-extractions, imagesDigest (lowercase hex).
+        imagesDigest is SHA256 of each uploaded image in order, prefixed with its 8-byte unsigned big-endian byte length.
+        Pass SHA256(clientData) to Apple's generateAssertion; send its unchanged CBOR as Base64.
+        The server recomputes the image digest, atomically consumes the challenge and advances the key counter
+        before reserving extraction allowance. Invalid proofs never reach OpenAI.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [images]
+              properties:
+                images:
+                  type: array
+                  minItems: 1
+                  maxItems: 5
+                  items: {type: string, format: binary}
+      responses:
+        '200':
+          description: Validated recipe extraction; human review is still required
+          headers:
+            X-Request-ID: {schema: {type: string}}
+            Cache-Control: {schema: {type: string, const: no-store}}
+          content:
+            application/json:
+              schema:
+                $ref: ../resources/api/recipe.schema.json
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '405': {$ref: '#/components/responses/Error'}
+        '413': {$ref: '#/components/responses/Error'}
+        '415': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+        '429': {$ref: '#/components/responses/Error'}
+        '500': {$ref: '#/components/responses/Error'}
+        '502': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+        '504': {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    appAttestKey:
+      type: apiKey
+      in: header
+      name: X-App-Attest-Key-ID
+    appAttestChallenge:
+      type: apiKey
+      in: header
+      name: X-App-Attest-Challenge-ID
+    appAttestAssertion:
+      type: apiKey
+      in: header
+      name: X-App-Attest-Assertion
+  responses:
+    Error:
+      description: |
+        Safe JSON error. 400 invalid form/missing fields or HTTPS required; 401 missing/invalid app verification,
+        verification_failed, challenge_expired or key_not_registered;
+        405 wrong method; 413 size limit; 415 wrong Content-Type; 422 invalid photos, refusal, unreadable/non-recipe or multiple recipes;
+        429 local allowance/busy (Retry-After); 500 internal failure; 502 invalid/rejected/incomplete upstream response;
+        503 upstream unavailable/rate-limited or unconfigured/local controls unavailable; 504 upstream timeout.
+        Upload rejection by the web server/PHP before application dispatch can instead be an HTML response.
+      headers:
+        X-Request-ID: {schema: {type: string}}
+        Retry-After: {schema: {type: integer}}
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, requestId]
+            properties:
+              requestId: {type: string}
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: {type: string}
+                  message: {type: string}
+          example:
+            error: {code: verification_failed, message: App verification failed.}
+            requestId: 0123456789abcdef0123456789abcdef

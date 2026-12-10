@@ -3,7 +3,17 @@ declare(strict_types=1);
 
 namespace Integration\Http;
 
+use AppAttest\AppId;
+use AppAttest\CategoryPolicy;
+use AppAttest\Environment;
+use AppAttest\Testing\TestAuthority;
+use AppAttest\Testing\TestDevice;
+use AppAttest\ValidationCategory;
+use AppAttest\Verifier;
 use Basic\Bootstrap\BootstrapApp;
+use Basic\Infrastructure\Recipe\AppAttestService;
+use Basic\Infrastructure\Recipe\AppAttestStore;
+use Basic\Infrastructure\Recipe\RecipeApiConfigurationLoader;
 use Basic\Contracts\Recipe\OpenAITransportInterface;
 use Basic\Http\Exception\RecipeApiException;
 use Basic\Http\Middleware\BasicMiddlewareHandler;
@@ -16,6 +26,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use ReflectionClass;
 use Tests\Fixtures\RecordingOpenAITransport;
+use Tests\Fixtures\AttestedTestApp;
+use Tests\Fixtures\TestAppAttestVerifierFactory;
 
 #[CoversNothing]
 final class RecipeApiTest extends TestCase
@@ -24,6 +36,9 @@ final class RecipeApiTest extends TestCase
     private string|false $previousConfig;
     private RecordingOpenAITransport $transport;
     private const TOKEN = 'test-owner-token-with-at-least-32-characters';
+    private TestDevice $device;
+    private Verifier $verifier;
+    private bool $registered = false;
 
     protected function setUp(): void
     {
@@ -31,6 +46,10 @@ final class RecipeApiTest extends TestCase
         mkdir($this->directory, 0700);
         $this->previousConfig = getenv('RECIPE_API_CONFIG');
         $this->configure();
+        $authority = TestAuthority::create();
+        $appId = new AppId('LJZ922N2DJ', 'dk.mineopskrifter');
+        $this->device = $authority->device($appId);
+        $this->verifier = new Verifier($appId, Environment::Production, CategoryPolicy::onlyOrMissing(ValidationCategory::TestFlight), $authority->rootPem());
         $this->transport = new RecordingOpenAITransport();
         $this->transport->response = [
             'status' => 'completed',
@@ -76,16 +95,27 @@ final class RecipeApiTest extends TestCase
 
     private function request(): ServerRequest
     {
-        return (new ServerRequest('POST', 'https://example.test/api/v1/recipe-extractions', [
-            'Authorization' => 'Bearer ' . self::TOKEN,
+        $request = (new ServerRequest('POST', 'https://example.test/api/v1/recipe-extractions', [
             'Content-Type' => 'multipart/form-data; boundary=test',
         ]))->withUploadedFiles(['images' => [$this->image()]]);
+        $service = new AppAttestService(new RecipeApiConfigurationLoader(), new AppAttestStore(), new TestAppAttestVerifierFactory($this->verifier));
+        $key = base64_encode($this->device->keyId);
+        if (!$this->registered) {
+            $challenge = $service->challenge($key, 'attest');
+            $service->register($key, $challenge['challengeId'], base64_encode($this->device->attest(hash('sha256', base64_decode($challenge['challenge']), true))));
+            $this->registered = true;
+        }
+        $challenge = $service->challenge($key, 'assert');
+        $data = AppAttestService::clientData($challenge['challengeId'], $challenge['challenge'], $key, AppAttestService::imagesDigest($request->getUploadedFiles()));
+        return $request->withHeader('X-App-Attest-Key-ID', $key)
+            ->withHeader('X-App-Attest-Challenge-ID', $challenge['challengeId'])
+            ->withHeader('X-App-Attest-Assertion', base64_encode($this->device->assert($data)));
     }
 
     private function send(ServerRequest $request): ResponseInterface
     {
-        $app = new BootstrapApp();
-        $container = (new ReflectionClass($app))->getProperty('container')->getValue($app);
+        $app = new AttestedTestApp($this->verifier);
+        $container = (new ReflectionClass(BootstrapApp::class))->getProperty('container')->getValue($app);
         $container->set(OpenAITransportInterface::class, $this->transport);
         return $container->get(BasicMiddlewareHandler::class)->handle($request);
     }
@@ -120,8 +150,8 @@ final class RecipeApiTest extends TestCase
 
     public function testUnauthorizedRequestsNeverCallProviderOrCreateUsageState(): void
     {
-        $this->assertError(401, 'unauthorized', $this->request()->withoutHeader('Authorization'));
-        $this->assertError(401, 'unauthorized', $this->request()->withHeader('Authorization', 'Bearer ' . str_repeat('x', 43)));
+        $this->assertError(401, 'verification_failed', $this->request()->withoutHeader('X-App-Attest-Assertion'));
+        $this->assertError(401, 'verification_failed', $this->request()->withoutHeader('X-App-Attest-Assertion')->withHeader('Authorization', 'Bearer ' . self::TOKEN));
         self::assertSame(0, $this->transport->calls);
         self::assertFileDoesNotExist($this->directory . '/usage.json');
     }
@@ -148,7 +178,7 @@ final class RecipeApiTest extends TestCase
 
     public function testMissingImagesAreSafeJsonErrors(): void
     {
-        $this->assertError(400, 'invalid_request', $this->request()->withUploadedFiles([]));
+        $this->assertError(422, 'invalid_images', $this->request()->withUploadedFiles([]));
         self::assertSame(0, $this->transport->calls);
     }
 
@@ -245,10 +275,11 @@ final class RecipeApiTest extends TestCase
 
     public function testHealthDoesNotNeedConfigurationOrCallProvider(): void
     {
+        $request = $this->request();
         putenv('RECIPE_API_CONFIG=' . $this->directory . '/missing.php');
         $response = $this->send(new ServerRequest('GET', 'https://example.test/api/v1/health'));
         self::assertSame(200, $response->getStatusCode());
-        $this->assertError(503, 'service_unconfigured', $this->request());
+        $this->assertError(503, 'service_unconfigured', $request);
         self::assertSame(0, $this->transport->calls);
     }
 

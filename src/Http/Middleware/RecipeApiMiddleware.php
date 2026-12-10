@@ -8,6 +8,7 @@ use Basic\Http\Response\Responder\JsonResponder;
 use Basic\Infrastructure\Recipe\RecipeApiConfiguration;
 use Basic\Infrastructure\Recipe\RecipeApiConfigurationLoader;
 use Basic\Infrastructure\Recipe\RecipeQuota;
+use Basic\Infrastructure\Recipe\AppAttestService;
 use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -21,6 +22,7 @@ final readonly class RecipeApiMiddleware implements MiddlewareInterface
         private RecipeApiConfigurationLoader $configuration,
         private RecipeQuota $quota,
         private JsonResponder $responder,
+        private AppAttestService $attest,
     ) {
     }
 
@@ -36,7 +38,8 @@ final readonly class RecipeApiMiddleware implements MiddlewareInterface
             if ($path === '/api/v1/health' && $request->getMethod() === 'GET') {
                 return $this->headers($handler->handle($request), $requestId);
             }
-            if ($path !== '/api/v1/recipe-extractions') {
+            $isAuth = in_array($path, ['/api/v1/app-attest/challenges', '/api/v1/app-attest/registrations'], true);
+            if ($path !== '/api/v1/recipe-extractions' && !$isAuth) {
                 throw new RecipeApiException(404, 'not_found', 'API route not found.');
             }
             if ($request->getMethod() !== 'POST') {
@@ -46,15 +49,30 @@ final readonly class RecipeApiMiddleware implements MiddlewareInterface
             if (!$config->local && $request->getUri()->getScheme() !== 'https') {
                 throw new RecipeApiException(400, 'https_required', 'Use HTTPS for this endpoint.');
             }
-            $client = $this->authenticate($request, $config);
             $length = $request->getHeaderLine('Content-Length');
-            if ($length !== '' && (!ctype_digit($length) || (int) $length > RecipeApiConfiguration::MAX_REQUEST_BYTES)) {
+            $maximum = $isAuth ? 65536 : RecipeApiConfiguration::MAX_REQUEST_BYTES;
+            if ($length !== '' && (!ctype_digit($length) || (int) $length > $maximum)) {
                 throw new RecipeApiException(413, 'request_too_large', 'The upload exceeds the request limit.');
             }
+            $this->attest->limitAnonymous($config, (string) ($request->getServerParams()['REMOTE_ADDR'] ?? 'unknown'));
             $type = strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0]));
+            if ($isAuth) {
+                if ($type !== 'application/json') {
+                    throw new RecipeApiException(415, 'unsupported_media_type', 'Use application/json.');
+                }
+                // Bound bytes actually read, even when Content-Length is absent or dishonest.
+                $stream = $request->getBody();
+                $stream->rewind();
+                if (strlen($stream->read(65537)) > 65536) {
+                    throw new RecipeApiException(413, 'request_too_large', 'The verification request is too large.');
+                }
+                $stream->rewind();
+                return $this->headers($handler->handle($request), $requestId);
+            }
             if ($type !== 'multipart/form-data') {
                 throw new RecipeApiException(415, 'unsupported_media_type', 'Use multipart/form-data with images[] files.');
             }
+            $client = $this->attest->authenticate($request, $config);
             $response = $this->quota->run($config, $client, static fn() => $handler->handle($request));
             return $this->headers($response, $requestId);
         } catch (RecipeApiException $exception) {
@@ -65,20 +83,6 @@ final readonly class RecipeApiMiddleware implements MiddlewareInterface
             // Never disclose exception details: they can contain credentials or image data.
             return $this->error($request, $requestId, new RecipeApiException(500, 'internal_error', 'The extraction could not be completed.'));
         }
-    }
-
-    private function authenticate(ServerRequestInterface $request, RecipeApiConfiguration $config): string
-    {
-        $authorization = $request->getHeaderLine('Authorization');
-        if (strlen($authorization) <= 520 && preg_match('/^Bearer ([A-Za-z0-9_-]{32,512})$/D', $authorization, $matches)) {
-            $hash = hash('sha256', $matches[1]);
-            foreach ($config->clients as $client => $expected) {
-                if (hash_equals($expected, $hash)) {
-                    return $client;
-                }
-            }
-        }
-        throw new RecipeApiException(401, 'unauthorized', 'A valid owner access token is required.');
     }
 
     private function headers(ResponseInterface $response, string $requestId): ResponseInterface
@@ -95,7 +99,7 @@ final readonly class RecipeApiMiddleware implements MiddlewareInterface
             $headers['Retry-After'] = (string) $exception->retryAfter;
         }
         if ($exception->status === 401) {
-            $headers['WWW-Authenticate'] = 'Bearer realm="recipe-api"';
+            $headers['WWW-Authenticate'] = 'AppAttest realm="recipe-api"';
         }
         if ($exception->status === 405) {
             $headers['Allow'] = 'POST';

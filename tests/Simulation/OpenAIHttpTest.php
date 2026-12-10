@@ -4,6 +4,17 @@ declare(strict_types=1);
 namespace Tests\Simulation;
 
 use Basic\Bootstrap\BootstrapApp;
+use AppAttest\AppId;
+use AppAttest\CategoryPolicy;
+use AppAttest\Environment;
+use AppAttest\Testing\TestAuthority;
+use AppAttest\ValidationCategory;
+use AppAttest\Verifier;
+use Basic\Infrastructure\Recipe\AppAttestService;
+use Basic\Infrastructure\Recipe\AppAttestStore;
+use Basic\Infrastructure\Recipe\RecipeApiConfigurationLoader;
+use Tests\Fixtures\AttestedTestApp;
+use Tests\Fixtures\TestAppAttestVerifierFactory;
 use Basic\Http\Middleware\BasicMiddlewareHandler;
 use Nyholm\Psr7\ServerRequest;
 use Nyholm\Psr7\Stream;
@@ -24,7 +35,11 @@ final class OpenAIHttpTest extends TestCase
         $directory = sys_get_temp_dir() . '/recipe-http-test-' . bin2hex(random_bytes(8));
         mkdir($directory, 0700);
         $previous = getenv('RECIPE_API_CONFIG');
-        $token = str_repeat('simulation-owner-', 3);
+        $authority = TestAuthority::create();
+        $appId = new AppId('LJZ922N2DJ', 'dk.mineopskrifter');
+        $device = $authority->device($appId);
+        $verifier = new Verifier($appId, Environment::Production, CategoryPolicy::onlyOrMissing(ValidationCategory::TestFlight), $authority->rootPem());
+        $registered = false;
         try {
             foreach ([
                 ['openai', 200, null],
@@ -36,7 +51,6 @@ final class OpenAIHttpTest extends TestCase
                 $path = $directory . '/config.php';
                 file_put_contents($path, '<?php return ' . var_export([
                     'apiKey' => 'fake-simulation-key',
-                    'clients' => ['owner' => hash('sha256', $token)],
                     'stateDirectory' => $directory,
                     'openAIBaseUrl' => $base . '/' . $member . '/v1',
                     'local' => true,
@@ -51,11 +65,22 @@ final class OpenAIHttpTest extends TestCase
                 $size = ftell($stream);
                 rewind($stream);
                 $request = (new ServerRequest('POST', 'http://127.0.0.1/api/v1/recipe-extractions', [
-                    'Authorization' => 'Bearer ' . $token,
                     'Content-Type' => 'multipart/form-data; boundary=simulation',
                 ]))->withUploadedFiles(['images' => [new UploadedFile(Stream::create($stream), $size, UPLOAD_ERR_OK)]]);
-                $app = new BootstrapApp();
-                $container = (new ReflectionClass($app))->getProperty('container')->getValue($app);
+                $service = new AppAttestService(new RecipeApiConfigurationLoader(), new AppAttestStore(), new TestAppAttestVerifierFactory($verifier));
+                $key = base64_encode($device->keyId);
+                if (!$registered) {
+                    $challenge = $service->challenge($key, 'attest');
+                    $service->register($key, $challenge['challengeId'], base64_encode($device->attest(hash('sha256', base64_decode($challenge['challenge']), true))));
+                    $registered = true;
+                }
+                $challenge = $service->challenge($key, 'assert');
+                $data = AppAttestService::clientData($challenge['challengeId'], $challenge['challenge'], $key, AppAttestService::imagesDigest($request->getUploadedFiles()));
+                $request = $request->withHeader('X-App-Attest-Key-ID', $key)
+                    ->withHeader('X-App-Attest-Challenge-ID', $challenge['challengeId'])
+                    ->withHeader('X-App-Attest-Assertion', base64_encode($device->assert($data)));
+                $app = new AttestedTestApp($verifier);
+                $container = (new ReflectionClass(BootstrapApp::class))->getProperty('container')->getValue($app);
                 $response = $container->get(BasicMiddlewareHandler::class)->handle($request);
                 self::assertSame($expectedStatus, $response->getStatusCode(), $member . ': ' . $response->getBody());
                 $body = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);

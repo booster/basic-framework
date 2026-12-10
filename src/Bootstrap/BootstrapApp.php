@@ -10,6 +10,8 @@ use Basic\Http\Controller\Frontpage;
 use Basic\Http\Controller\NewContact;
 use Basic\Http\Controller\RecipeApiHealth;
 use Basic\Http\Controller\RecipeExtraction;
+use Basic\Http\Controller\AppAttestChallenge;
+use Basic\Http\Controller\AppAttestRegistration;
 use Basic\Http\Middleware\BasicMiddlewareHandler;
 use Basic\Http\Middleware\RouteMiddleware;
 use Basic\Http\Middleware\RecipeApiMiddleware;
@@ -137,6 +139,8 @@ class BootstrapApp
         $router->post('/contact', fn() => $this->container->make(NewContact::class));
         $router->get('/api/v1/health', fn() => $this->container->make(RecipeApiHealth::class));
         $router->post('/api/v1/recipe-extractions', fn() => $this->container->make(RecipeExtraction::class));
+        $router->post('/api/v1/app-attest/challenges', fn() => $this->container->make(AppAttestChallenge::class));
+        $router->post('/api/v1/app-attest/registrations', fn() => $this->container->make(AppAttestRegistration::class));
     }
 
     private function registerProviders(ContainerBuilderInterface $builder): void

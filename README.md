@@ -2,9 +2,9 @@
 
 A lightweight PHP framework skeleton with PSR-7 request handling, PSR-15 middleware, dependency injection (PHP-DI), DTO mapping, and Latte templates.
 
-## Private recipe extraction API
+## Recipe extraction API
 
-The owner-only recipe API uses the existing framework pipeline. See the
+The recipe API uses automatic Apple App Attest verification in the existing framework pipeline. No user-entered token is required. See the
 [API contract](docs/recipe-api.openapi.yaml) and
 [one.com deployment/security checklist](docs/recipe-api-deployment.md).
 It is disabled until private server configuration is supplied. No iOS key migration or deployment is performed by these files.
