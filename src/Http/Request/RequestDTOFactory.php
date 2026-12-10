@@ -6,8 +6,11 @@ use Basic\Contracts\Http\BasicControllerInterface;
 use Basic\Contracts\Request\RequestDTOFactoryInterface;
 use Basic\Contracts\Request\RequestDTOInterface;
 use Basic\Http\Request\Validation\RequestDTOValidator;
+use InvalidArgumentException;
+use JsonException;
 use Psr\Http\Message\ServerRequestInterface;
 use ReflectionMethod;
+use stdClass;
 
 class RequestDTOFactory implements RequestDTOFactoryInterface
 {
@@ -51,11 +54,34 @@ class RequestDTOFactory implements RequestDTOFactoryInterface
     {
         $content_type = $server_request->getHeaderLine('Content-Type');
 
-        $content_types_parts = explode(';', $content_type);
-        return match ($content_types_parts[0]) {
-            'application/json' => json_decode($server_request->getBody()->getContents(), true),
-            default => $server_request->getBody()->getContents() ?? [],
-        };
+        $type = strtolower(trim(explode(';', $content_type)[0]));
+        if ($type === 'multipart/form-data') {
+            $body = $server_request->getParsedBody() ?? [];
+            if (!is_array($body)) {
+                throw new InvalidArgumentException('Expected multipart form fields.');
+            }
+            return array_replace($body, $server_request->getUploadedFiles());
+        }
+        if ($type === 'application/json') {
+            try {
+                $decoded = json_decode((string) $server_request->getBody(), flags: JSON_THROW_ON_ERROR);
+            } catch (JsonException $exception) {
+                throw new InvalidArgumentException('Expected a valid JSON object.', previous: $exception);
+            }
+            if (!$decoded instanceof stdClass) {
+                throw new InvalidArgumentException('Expected a JSON object.');
+            }
+            return json_decode((string) $server_request->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        }
+        $body = $server_request->getParsedBody();
+        if (is_array($body)) {
+            return $body;
+        }
+        if ($type === 'application/x-www-form-urlencoded') {
+            parse_str((string) $server_request->getBody(), $fields);
+            return $fields;
+        }
+        throw new InvalidArgumentException('Unsupported request body type.');
     }
 
     private function createRequestDTO(ServerRequestInterface $server_request, string $requestDTO): RequestDTOInterface

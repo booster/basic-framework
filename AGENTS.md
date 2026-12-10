@@ -10,8 +10,8 @@ Guidance for coding agents working in `basic-framework`.
 
 ## Repository Snapshot
 
-- Language: PHP `>=8.3`.
-- Tests: PHPUnit `^12.1`.
+- Language: PHP `>=8.4.1`.
+- Tests: PHPUnit `^13.5`.
 - HTTP stack: PSR-7 / PSR-15 (`nyholm/psr7`, `laminas-httphandlerrunner`).
 - DI: PHP-DI via `src/Infrastructure/Container/PhpDIAdapter.php`.
 - Templates: Latte (`resources/templates`).

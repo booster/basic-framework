@@ -5,7 +5,6 @@ namespace Basic\Http\Request\Validation;
 
 use Basic\Contracts\Request\RequestDTOInterface;
 use Basic\Contracts\Validation\RequestDTOValidatorRuleInterface;
-use Exception;
 use ReflectionClass;
 use ReflectionParameter;
 
@@ -22,35 +21,25 @@ class RequestDTOValidator
 
     public function validate(string $requestDTO, array $requestData): RequestDTOInterface
     {
-        try {
-            $reflectionClass = new ReflectionClass($requestDTO);
+        $reflectionClass = new ReflectionClass($requestDTO);
 
-            foreach ($reflectionClass->getConstructor()->getParameters() as $parameter) {
-                $this->runValidationChain($parameter, $requestData);
-            }
-
-            $uninitializedRequestDTO = $reflectionClass->newInstanceWithoutConstructor();
-
-            return $uninitializedRequestDTO::fromArray($requestData);
-
-        } catch (Exception $exception) {
-            echo $exception->getMessage();
-            exit;
+        foreach ($reflectionClass->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $this->runValidationChain($parameter, $requestData);
         }
+
+        $uninitializedRequestDTO = $reflectionClass->newInstanceWithoutConstructor();
+
+        return $uninitializedRequestDTO::fromArray($requestData);
     }
 
-    private function runValidationChain(ReflectionParameter $parameter, array $requestData): void
+    private function runValidationChain(ReflectionParameter $parameter, array $requestData, int $index = 0): void
     {
-        $next = current($this->rules);
-
-        if (key($this->rules) === null) {
+        if (!isset($this->rules[$index])) {
             return;
         }
 
-        next($this->rules);
-
-        $next->handle($parameter, $requestData, function (ReflectionParameter $parameter, array $requestData): void {
-            $this->runValidationChain($parameter, $requestData);
+        $this->rules[$index]->handle($parameter, $requestData, function (ReflectionParameter $parameter, array $requestData) use ($index): void {
+            $this->runValidationChain($parameter, $requestData, $index + 1);
         });
     }
 }

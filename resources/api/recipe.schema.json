@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "status", "title", "summary", "personalNote", "familyTip", "preparationMinutes", "cookingMinutes", "servings", "ovenTemperature", "ingredientSections", "steps", "rawText", "warnings"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "enum": [1]},
+    "status": {"type": "string", "enum": ["recipe", "unreadable", "multiple_recipes", "not_recipe"]},
+    "title": {"type": "string", "maxLength": 120},
+    "summary": {"type": "string", "maxLength": 10000},
+    "personalNote": {"type": "string", "maxLength": 10000},
+    "familyTip": {"type": "string", "maxLength": 10000},
+    "preparationMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 10000},
+    "cookingMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 10000},
+    "servings": {"type": "string", "maxLength": 32, "pattern": "^(?:|[0-9]+(?:\\.[0-9]+)?)$"},
+    "ovenTemperature": {"type": ["integer", "null"], "minimum": 1, "maximum": 350},
+    "ingredientSections": {
+      "type": "array", "maxItems": 30,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["title", "ingredients"],
+        "properties": {
+          "title": {"type": "string", "maxLength": 100},
+          "ingredients": {
+            "type": "array", "maxItems": 300,
+            "items": {
+              "type": "object", "additionalProperties": false,
+              "required": ["originalText", "quantity", "quantityUpperBound", "unit", "name", "preparation"],
+              "properties": {
+                "originalText": {"type": "string", "maxLength": 500},
+                "quantity": {"type": "string", "maxLength": 32, "pattern": "^(?:|[0-9]+(?:\\.[0-9]+)?)$"},
+                "quantityUpperBound": {"type": "string", "maxLength": 32, "pattern": "^(?:|[0-9]+(?:\\.[0-9]+)?)$"},
+                "unit": {"type": "string", "maxLength": 30},
+                "name": {"type": "string", "maxLength": 300},
+                "preparation": {"type": "string", "maxLength": 500}
+              }
+            }
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array", "maxItems": 100,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["title", "instruction", "timerMinutes"],
+        "properties": {
+          "title": {"type": "string", "maxLength": 100},
+          "instruction": {"type": "string", "maxLength": 2000},
+          "timerMinutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 10000}
+        }
+      }
+    },
+    "rawText": {"type": "string", "maxLength": 100000},
+    "warnings": {"type": "array", "maxItems": 30, "items": {"type": "string", "maxLength": 1000}}
+  }
+}

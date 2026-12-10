@@ -2,6 +2,13 @@
 
 A lightweight PHP framework skeleton with PSR-7 request handling, PSR-15 middleware, dependency injection (PHP-DI), DTO mapping, and Latte templates.
 
+## Private recipe extraction API
+
+The owner-only recipe API uses the existing framework pipeline. See the
+[API contract](docs/recipe-api.openapi.yaml) and
+[one.com deployment/security checklist](docs/recipe-api-deployment.md).
+It is disabled until private server configuration is supplied. No iOS key migration or deployment is performed by these files.
+
 ## What You Get
 
 - PSR-7 request/response primitives (`nyholm/psr7`)
@@ -13,7 +20,7 @@ A lightweight PHP framework skeleton with PSR-7 request handling, PSR-15 middlew
 
 ## Requirements
 
-- PHP `>= 8.3`
+- PHP `>= 8.4.1`
 - Composer
 
 ## Installation

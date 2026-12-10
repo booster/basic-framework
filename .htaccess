@@ -1,0 +1,10 @@
+# Fallback for shared hosting where the repository root is the web root.
+# Prefer setting the document root to public/ instead.
+Options -Indexes
+RewriteEngine On
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,END]
+RewriteRule ^(?:src|vendor|storage|tests|private|resources|config|docs|bin|postman)(?:/|$) - [F,END,NC]
+RewriteRule ^(?:composer\.(?:json|lock)|phpunit\.xml|README\.md|AGENTS\.md)$ - [F,END,NC]
+RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
+RewriteRule ^ public/index.php [END,QSA]

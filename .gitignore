@@ -5,3 +5,12 @@ vendor
 composer.lock
 storage/cache/templates/*
 !storage/cache/templates/.gitkeep
+.env
+.env.*
+!.env.example
+/private/*
+!/private/.gitkeep
+/storage/recipe-api/
+/postman/*.ndjson
+/postman/*.log
+/postman/.dependencies/
