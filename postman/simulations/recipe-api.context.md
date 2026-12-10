@@ -29,6 +29,7 @@ Confirm the `listening` event and returned port in the log. Stop with Ctrl-C or 
 ## Observations
 
 <!-- begin:observations -->
+- 2026-12-10: after replacing bearer authentication with App Attest, the cURL simulation passed again (14 assertions). Tests enroll a synthetic certified key, sign the uploaded-image-bound request, then run real PHP/cURL against stand-ins. `openai` and `html-error` served; conditioned members were intercepted/delayed. A test CA is injected only through a test application, never production configuration.
 - 2026-12-10: after upgrading dependencies to PHPUnit 13.5.2 on PHP 8.4.28, the simulation test passed again (14 assertions). `openai` and `html-error` served in the log; conditioned 429/500 and timeout members were intercepted/delayed before handlers.
 - 2026-12-10: full pipeline/cURL test passed for success, 429, JSON 500, timeout and HTML 500. `openai` and `html-error` served in the log; conditioned members were intercepted/delayed before handlers. A separate local PHP-server multipart upload also returned 200 recipe JSON through `openai`, confirming SAPI upload parsing.
 - 2026-12-10: initial run passed success, 429, JSON 500 and timeout before adding the HTML member. Only `openai` served in the handler log; the conditioned members did not.

@@ -5,9 +5,11 @@ declare(strict_types=1);
 // RECIPE_API_CONFIG to its absolute path. Never put real credentials in this example.
 return [
     'apiKey' => getenv('OPENAI_API_KEY') ?: '',
-    // Generate a 32-byte random owner token; only its SHA-256 hash belongs here.
-    // The raw access token is NOT the OpenAI API key.
-    'clients' => ['owner' => 'REPLACE_WITH_64_CHARACTER_LOWERCASE_SHA256_HASH'],
+    // App ID prefix from the signed app (usually Team ID); never supplied by a caller.
+    'appIdPrefix' => 'LJZ922N2DJ',
+    'bundleId' => 'dk.mineopskrifter',
+    // TestFlight and App Store use production. Use a separate deployment/state for Debug.
+    'appAttestEnvironment' => 'production',
     'stateDirectory' => dirname(__DIR__) . '/storage/recipe-api',
     'model' => 'gpt-6-luna',
     'requestsPerMinute' => 2,

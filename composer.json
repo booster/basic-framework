@@ -11,6 +11,8 @@
 		"php-di/php-di":"^7.0.9",
         "latte/latte": "^3.0",
         "opis/json-schema": "^2.6",
+        "jewei/app-attest-php": "^1.0.1",
+        "ext-pdo_sqlite": "*",
         "ext-curl": "*",
         "ext-gd": "*",
         "ext-mbstring": "*"

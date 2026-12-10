@@ -14,3 +14,6 @@ storage/cache/templates/*
 /postman/*.ndjson
 /postman/*.log
 /postman/.dependencies/
+!/docs/
+!/docs/recipe-api.openapi.yaml
+!/docs/recipe-api-deployment.md

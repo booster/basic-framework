@@ -4,8 +4,68 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "352af980793d933923fe6bf4e29d140a",
+    "content-hash": "655a736ac37cef867acfdf065d6e4ae7",
     "packages": [
+        {
+            "name": "jewei/app-attest-php",
+            "version": "v1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/jewei/app-attest-php.git",
+                "reference": "9dcf74a5e97a2af7ecb146ccd129ee27791603aa"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/jewei/app-attest-php/zipball/9dcf74a5e97a2af7ecb146ccd129ee27791603aa",
+                "reference": "9dcf74a5e97a2af7ecb146ccd129ee27791603aa",
+                "shasum": ""
+            },
+            "require": {
+                "ext-openssl": "*",
+                "php": "^8.3.0",
+                "php-64bit": "*"
+            },
+            "require-dev": {
+                "brianium/paratest": "<7.26.1",
+                "laravel/pint": "^1.32",
+                "nikic/php-parser": "^5.6",
+                "pestphp/pest": "^4.3.2 || ^5.3",
+                "phpstan/phpstan": "^2.3"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "AppAttest\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Jewei Mak",
+                    "email": "jewei.mak@gmail.com"
+                }
+            ],
+            "description": "Verify Apple App Attest attestations and assertions in PHP, with no dependencies beyond ext-openssl",
+            "homepage": "https://github.com/jewei/app-attest-php",
+            "keywords": [
+                "app-attest",
+                "apple",
+                "assertion",
+                "attestation",
+                "devicecheck",
+                "ios"
+            ],
+            "support": {
+                "issues": "https://github.com/jewei/app-attest-php/issues",
+                "security": "https://github.com/jewei/app-attest-php/security/policy",
+                "source": "https://github.com/jewei/app-attest-php"
+            },
+            "time": "2026-11-27T01:47:33+00:00",
+            "published-time": "2026-11-27T01:47:42+00:00"
+        },
         {
             "name": "laminas/laminas-httphandlerrunner",
             "version": "2.15.0",
@@ -2944,6 +3004,7 @@
     "prefer-lowest": false,
     "platform": {
         "php": ">=8.4.1",
+        "ext-pdo_sqlite": "*",
         "ext-curl": "*",
         "ext-gd": "*",
         "ext-mbstring": "*"
