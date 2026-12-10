@@ -1,0 +1,10 @@
+version: 1
+id: 62e5f896-c1df-4272-a331-29c8594cba21
+name: openai
+slug: openai
+protocol: http
+port: 4500
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

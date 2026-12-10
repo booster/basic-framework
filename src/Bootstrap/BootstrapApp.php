@@ -8,14 +8,18 @@ use Basic\Contracts\Template\TemplateEngine;
 use Basic\Http\Controller\Contact;
 use Basic\Http\Controller\Frontpage;
 use Basic\Http\Controller\NewContact;
+use Basic\Http\Controller\RecipeApiHealth;
+use Basic\Http\Controller\RecipeExtraction;
 use Basic\Http\Middleware\BasicMiddlewareHandler;
 use Basic\Http\Middleware\RouteMiddleware;
+use Basic\Http\Middleware\RecipeApiMiddleware;
 use Basic\Http\Request\DTO\FrontpageRequestDTO;
 use Basic\Http\Request\RequestDTOFactory;
 use Basic\Http\Request\Validation\RequestDTONullableRule;
 use Basic\Http\Request\Validation\RequestDTORequiredRule;
 use Basic\Http\Request\Validation\RequestDTOTypeRule;
 use Basic\Http\Request\Validation\RequestDTOValidator;
+use Basic\Http\Request\Validation\RecipeImagesRule;
 use Basic\Http\Response\Responder\HtmlResponder;
 use Basic\Http\Response\Responder\JsonResponder;
 use Basic\Http\Response\Responder\ResponderFactory;
@@ -24,6 +28,7 @@ use Basic\Http\Routing\Router;
 use Basic\Infrastructure\Container\PhpDIAdapter;
 use Basic\Infrastructure\Provider\HandlerProvider;
 use Basic\Infrastructure\Provider\TemplateEngineProvider;
+use Basic\Infrastructure\Provider\RecipeApiProvider;
 use Basic\Infrastructure\Template\LatteEngine;
 use Basic\Support\Facade\View;
 use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
@@ -93,6 +98,7 @@ class BootstrapApp
                     new RequestDTONullableRule(),
                     new RequestDTORequiredRule(),
                     new RequestDTOTypeRule(),
+                    new RecipeImagesRule(),
                 );
             },
 
@@ -113,6 +119,7 @@ class BootstrapApp
         $request_handler = $this->container->get(BasicMiddlewareHandler::class);
 
         $request_handler->setMiddlewareStack([
+            $this->container->get(RecipeApiMiddleware::class),
             $this->container->get(RouteMiddleware::class),
         ]);
     }
@@ -128,6 +135,8 @@ class BootstrapApp
 
         // POST
         $router->post('/contact', fn() => $this->container->make(NewContact::class));
+        $router->get('/api/v1/health', fn() => $this->container->make(RecipeApiHealth::class));
+        $router->post('/api/v1/recipe-extractions', fn() => $this->container->make(RecipeExtraction::class));
     }
 
     private function registerProviders(ContainerBuilderInterface $builder): void
@@ -152,6 +161,7 @@ class BootstrapApp
         return [
             new HandlerProvider(),
             new TemplateEngineProvider(),
+            new RecipeApiProvider(),
         ];
     }
 

@@ -1,0 +1,30 @@
+simulation: recipe-api
+routing: path
+mocks:
+  - name: openai
+    routeKey: openai
+    path: postman/mocks/openai
+  - name: rate-limited
+    routeKey: rate-limited
+    path: postman/mocks/openai
+    scenarios:
+      - overrides:
+          conditions:
+            error: {status_code: 429}
+  - name: unavailable
+    routeKey: unavailable
+    path: postman/mocks/openai
+    scenarios:
+      - overrides:
+          conditions:
+            error: {status_code: 500}
+  - name: slow
+    routeKey: slow
+    path: postman/mocks/openai
+    scenarios:
+      - overrides:
+          conditions:
+            latency: {delay_ms: 2000}
+  - name: html-error
+    routeKey: html-error
+    path: postman/mocks/html-error

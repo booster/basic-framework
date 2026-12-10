@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "status": "recipe",
+  "title": "Tomatsuppe",
+  "summary": "",
+  "personalNote": "",
+  "familyTip": "",
+  "preparationMinutes": null,
+  "cookingMinutes": 10,
+  "servings": "4",
+  "ovenTemperature": null,
+  "ingredientSections": [{
+    "title": "",
+    "ingredients": [{"originalText": "1½ dl fløde", "quantity": "1.5", "quantityUpperBound": "", "unit": "dl", "name": "fløde", "preparation": ""}]
+  }],
+  "steps": [{"title": "", "instruction": "Tilsæt fløden og kog i 10 minutter.", "timerMinutes": 10}],
+  "rawText": "Tomatsuppe\n1½ dl fløde\nTilsæt fløden og kog i 10 minutter.",
+  "warnings": []
+}

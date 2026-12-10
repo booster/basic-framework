@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: OpenAI Responses extraction dependency subset
+  version: 1.0.0
+  description: Local subset based on the official Responses image/Structured Outputs docs, not an OpenAI-owned published mock.
+servers:
+  - url: https://api.openai.com
+paths:
+  /v1/responses:
+    post:
+      responses:
+        '200':
+          description: Structured extraction result
+          content:
+            application/json:
+              example:
+                status: completed
+                error: null
+                output:
+                  - type: message
+                    content:
+                      - type: output_text
+                        text: '{"schemaVersion":1,"status":"recipe","title":"Tomatsuppe","summary":"","personalNote":"","familyTip":"","preparationMinutes":null,"cookingMinutes":10,"servings":"4","ovenTemperature":null,"ingredientSections":[{"title":"","ingredients":[{"originalText":"1½ dl fløde","quantity":"1.5","quantityUpperBound":"","unit":"dl","name":"fløde","preparation":""}]}],"steps":[{"title":"","instruction":"Kog i 10 minutter.","timerMinutes":10}],"rawText":"Tomatsuppe\n1½ dl fløde\nKog i 10 minutter.","warnings":[]}'

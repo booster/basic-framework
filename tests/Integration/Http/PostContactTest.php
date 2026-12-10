@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Integration\Http;
 
 use PHPUnit\Framework\Attributes\CoversNothing;
-use TypeError;
+use InvalidArgumentException;
 
 #[CoversNothing]
 final class PostContactTest extends HttpIntegrationTestCase
@@ -34,7 +34,7 @@ final class PostContactTest extends HttpIntegrationTestCase
         self::assertSame('Contact created: Jane Doe', $payload['message']);
     }
 
-    public function testPostContactWithInvalidPayloadThrowsTypeError(): void
+    public function testPostContactWithInvalidPayloadThrowsValidationException(): void
     {
         // Arrange
         $headers = [
@@ -42,7 +42,7 @@ final class PostContactTest extends HttpIntegrationTestCase
             'Content-Type' => 'application/json',
         ];
         $body = '{"firstname":"Jane","lastname":null}';
-        $this->expectException(TypeError::class);
+        $this->expectException(InvalidArgumentException::class);
 
         // Act
         $this->dispatch(

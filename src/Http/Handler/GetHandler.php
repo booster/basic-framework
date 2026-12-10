@@ -39,7 +39,7 @@ readonly class GetHandler implements BasicHandlerInterface
         return $this->formatResponse(request: $request, content: $response, template: $controller->getTemplate());
     }
 
-    private function formatResponse(ServerRequestInterface $request, array $content, string $template): ResponseInterface
+    private function formatResponse(ServerRequestInterface $request, array $content, ?string $template): ResponseInterface
     {
         $responder = $this->responderFactory->getResponder(serverRequest: $request);
 
